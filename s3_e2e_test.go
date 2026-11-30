@@ -16,7 +16,7 @@ func startMinio(t *testing.T, bucket string) s3_store.Config {
 	t.Helper()
 	ctx := context.Background()
 
-	container, err := tcminio.Run(ctx, "minio/minio:RELEASE.2024-01-16T16-07-38Z")
+	container, err := tcminio.Run(ctx, "cgr.dev/chainguard/minio:latest")
 	if err != nil {
 		t.Fatalf("start minio container: %v", err)
 	}
