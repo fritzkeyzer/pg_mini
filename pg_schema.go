@@ -195,18 +195,20 @@ func getUniqueConstraints(ctx context.Context, conn *pgx.Conn) (map[string][][]s
 
 func getForeignKeys(ctx context.Context, conn *pgx.Conn) ([]foreignKeyRelation, error) {
 	query := `
-       select
-           tc.table_name,
-           kcu.column_name,
-           ccu.table_name as foreign_table_name,
-           ccu.column_name as foreign_column_name
-       from information_schema.table_constraints tc
-       join information_schema.key_column_usage kcu
-           on tc.constraint_name = kcu.constraint_name
-       join information_schema.constraint_column_usage ccu
-           on ccu.constraint_name = tc.constraint_name
-       where tc.constraint_type = 'FOREIGN KEY';
-   `
+		SELECT
+			t.relname,
+			a.attname,
+			ft.relname,
+			fa.attname
+		FROM pg_constraint c
+		JOIN pg_class t ON t.oid = c.conrelid
+		JOIN pg_class ft ON ft.oid = c.confrelid
+		CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS k(col, fcol)
+		JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.col
+		JOIN pg_attribute fa ON fa.attrelid = c.confrelid AND fa.attnum = k.fcol
+		WHERE c.contype = 'f'
+			AND c.connamespace = 'public'::regnamespace;
+	`
 
 	rows, err := conn.Query(ctx, query)
 	if err != nil {
